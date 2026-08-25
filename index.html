@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Cabin Maintenance Assistant</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;font-family:Segoe UI,Arial,sans-serif;color:#17202a}
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:#fff;box-shadow:0 0 30px #0002}
+.top{background:#17365d;color:white;padding:18px 20px}.top h1{font-size:19px;margin:0 0 4px}.top small{opacity:.8}
+.page{display:none;padding:20px}.page.active{display:block}
+h2{font-size:22px;margin:5px 0 8px}.sub{color:#68737d;font-size:13px;margin-bottom:20px}
+label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px}
+input,select,textarea{width:100%;border:1px solid #ccd3da;border-radius:9px;padding:13px;font-size:15px;background:#fff}
+textarea{height:95px;resize:none}
+button{border:0;border-radius:9px;padding:13px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.primary{width:100%;background:#17365d;color:#fff;margin-top:20px}.secondary{background:#edf2f7;color:#17365d}
+.card{border:1px solid #dce2e8;border-radius:12px;padding:15px;margin:12px 0;background:#fff}
+.tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#e8f4ec;color:#23753c;font-size:11px;font-weight:700}
+.kv{display:flex;justify-content:space-between;margin:8px 0;font-size:13px}.kv span:first-child{color:#6d7780}.pn{font-size:20px;font-weight:800;margin:8px 0}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid #ddd;padding:12px 20px;display:flex;gap:10px}
+.nav button{flex:1}.loader{text-align:center;padding:45px 10px}.spinner{margin:0 auto 18px;width:38px;height:38px;border:4px solid #dce4ec;border-top-color:#17365d;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.ai{background:#f3f7fb;border-left:4px solid #17365d;padding:12px;border-radius:8px;font-size:13px}
+.warn{background:#fff7df;border:1px solid #efd27a;padding:12px;border-radius:8px;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top"><h1>Smart Cabin Maintenance Assistant</h1><small>Technical Services • Prototype</small></div>
+
+<section id="home" class="page active">
+<h2>Defect Search</h2><div class="sub">Find candidate components and technical references using natural-language defect descriptions.</div>
+<label>Aircraft Type</label><select id="aircraft"><option>A320</option><option>A321</option><option>B787</option></select>
+<label>Registration</label><input id="reg" placeholder="e.g. VT-XXX">
+<label>Seat / Location</label><input id="seat" placeholder="e.g. 14A">
+<label>Defect Description</label><textarea id="defect" placeholder="e.g. Tray table latch is broken"></textarea>
+<button class="primary" onclick="searchDefect()">SEARCH PART</button>
+</section>
+
+<section id="processing" class="page">
+<div class="loader"><div class="spinner"></div><b>Analysing defect...</b><p class="sub">Extracting aircraft, location, component and defect condition</p></div>
+</section>
+
+<section id="results" class="page">
+<h2>Candidate Results</h2><div class="sub" id="query"></div>
+<div class="ai"><b>NLP interpretation</b><br><span id="interpretation"></span></div>
+<div class="card"><span class="tag">HIGH MATCH</span><div class="pn">PN-XXXXXX</div><b>Tray Table Latch Assembly</b>
+<div class="kv"><span>Aircraft</span><span id="rAircraft">A320</span></div><div class="kv"><span>Location</span><span id="rSeat">14A</span></div><div class="kv"><span>IPC</span><span>Fig XX / Item XX</span></div><button class="secondary" onclick="verify()">VIEW REFERENCE</button></div>
+<div class="card"><span class="tag" style="background:#fff2df;color:#9a6200">MEDIUM MATCH</span><div class="pn">PN-YYYYYY</div><b>Tray Table Fitting</b><div class="kv"><span>Reference</span><span>IPC Fig XX / Item XX</span></div></div>
+<div class="warn">Prototype data only. Production results must come from approved, current and controlled technical data.</div>
+<div class="nav"><button class="secondary" onclick="show('home')">New Search</button><button class="primary" onclick="show('feedback')">Feedback</button></div>
+</section>
+
+<section id="verifyPage" class="page">
+<h2>Reference Verification</h2><div class="sub">Engineering verification step</div>
+<div class="card"><b>Tray Table Latch Assembly</b><div class="pn">PN-XXXXXX</div><div class="kv"><span>IPC</span><span>Fig XX / Item XX</span></div><div class="kv"><span>Status</span><span>Candidate — Verify</span></div></div>
+<div class="warn"><b>Before use:</b><br>Confirm aircraft configuration/applicability and current approved document revision. This assistant does not replace approved maintenance documentation or engineering judgement.</div>
+<button class="primary" onclick="show('feedback')">CONTINUE TO FEEDBACK</button>
+</section>
+
+<section id="feedback" class="page">
+<h2>Was this result useful?</h2><div class="sub">Your feedback can improve the search master data.</div>
+<button class="primary" onclick="thanks('Correct result recorded')">✓ CORRECT</button>
+<button class="primary" style="background:#6b7785" onclick="thanks('Engineering review requested')">↺ NEEDS ENGINEERING REVIEW</button>
+<button class="primary" style="background:#9b3d3d" onclick="thanks('Incorrect result recorded')">✕ INCORRECT</button>
+</section>
+
+<section id="done" class="page">
+<h2>Thank you</h2><div class="sub" id="doneText"></div>
+<div class="card"><b>Prototype workflow completed.</b><p>In the production version, feedback can be routed through Power Automate for controlled review.</p></div>
+<button class="primary" onclick="show('home')">NEW SEARCH</button>
+</section>
+</div>
+<script>
+function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function searchDefect(){
+let a=document.getElementById('aircraft').value,s=document.getElementById('seat').value||'Unknown',d=document.getElementById('defect').value||'Cabin defect';
+document.getElementById('rAircraft').textContent=a;document.getElementById('rSeat').textContent=s;
+document.getElementById('query').textContent=a+' • Seat '+s+' • '+d;
+document.getElementById('interpretation').textContent='Aircraft='+a+' | Location='+s+' | Component=Tray Table Latch | Condition=Defect';
+show('processing');setTimeout(()=>show('results'),900);
+}
+function verify(){show('verifyPage')}
+function thanks(t){document.getElementById('doneText').textContent=t;show('done')}
+</script>
+</body></html>
